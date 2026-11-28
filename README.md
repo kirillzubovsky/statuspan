@@ -42,11 +42,17 @@ curl -fsSL https://statuspan.com/install.sh | sh
 
 ### Mac app
 
-Download [StatusPan.dmg](https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg). StatusPan.app opens the local board in its own window. If nothing answers on `STATUSPAN_ADDR` (default `127.0.0.1:4477`), it starts the bundled `statuspan serve`. Quitting the app stops only a daemon it started.
+StatusPan.app opens the local board in its own window. If nothing answers on `STATUSPAN_ADDR` (default `127.0.0.1:4477`), it starts the bundled `statuspan serve`. Quitting the app stops only a daemon it started.
+
+The current release is CLI-only. v0.3.0 ships the CLI binaries and does not include `StatusPan.dmg`. Install with:
+
+```bash
+curl -fsSL https://statuspan.com/install.sh | sh
+```
+
+`StatusPan.dmg` will return in a later release.
 
 Build from source with `macos/build.sh` (for example `macos/build.sh 0.0.0-dev`). That writes `macos/.build/StatusPan.app` and `macos/.build/StatusPan.dmg`. See [macos/README.md](macos/README.md).
-
-The release attaches `StatusPan.dmg` along with the CLI binaries.
 
 ## Local only
 

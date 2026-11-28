@@ -8,7 +8,7 @@ Examples use `MyBot`, `Writer`, `Builder`, `build-1`, `docs-refresh`, `http://12
 
 ## Install and serve
 
-On macOS, [StatusPan.dmg](https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg) is a WKWebView window on the local board. It starts the bundled `statuspan serve` if nothing answers on `STATUSPAN_ADDR` (default `127.0.0.1:4477`), and it stops only a daemon it started. An already-running board is left alone.
+The current release is CLI-only (`curl -fsSL https://statuspan.com/install.sh | sh`). v0.3.0 does not include StatusPan.dmg. That disk image will return in a later release. The Mac app is a WKWebView window on the local board. It starts the bundled `statuspan serve` if nothing answers on `STATUSPAN_ADDR` (default `127.0.0.1:4477`), and it stops only a daemon it started. An already-running board is left alone. Build it from source with `macos/build.sh`.
 
 The CLI works on macOS and Linux. A short, complete install-and-run sequence also begins <https://statuspan.com/llms.txt> and <https://statuspan.com/skill.md>.
 
@@ -92,9 +92,11 @@ Raw binaries the installer fetches:
 - <https://github.com/kirillzubovsky/statuspan/releases/latest/download/statuspan-linux-amd64>
 - <https://github.com/kirillzubovsky/statuspan/releases/latest/download/statuspan-linux-arm64>
 
-The disk image is <https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg>.
+v0.3.0 does not attach StatusPan.dmg. That disk image will return in a later release.
 
 The board groups Needs attention (failed, blocked, stalled, and abandoned), then In progress. Queued and Done stay folded until opened. Each visible section header can clear that section. Clear all stays in the top menu. `T` toggles day and night.
+
+Smart job titles are in the local board ⋯ menu, off by default. Turning them on can download an optional on-device model (Qwen 2.5 0.5B). The board rewrites titles on this machine only. It does not edit job state or send titles away.
 
 ## What belongs on the board
 

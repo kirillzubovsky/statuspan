@@ -30,7 +30,7 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="alternate" type="text/markdown" href="/skill.md" title="Agent skill">
 <link rel="alternate" type="application/json" href="/openapi.json" title="OpenAPI">
-<!-- Re-add "https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg" to downloadUrl when v0.3.0 is published. -->
+<!-- Re-add "https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg" to downloadUrl when a later release publishes StatusPan.dmg. -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -251,7 +251,7 @@ code{font:inherit}
    <h1>Which bot is working on what.</h1>
    <h2 class="hero-sub">Effortlessly keep accurate tabs on your distributed AI workflows</h2>
    <p class="lede">StatusPan is an open-source, super fast control panel for AI agents. One local Go binary draws an airport departures board. Bots push one way, with one curl. A running job that goes quiet is stalled, then abandoned. A Cloudflare relay is optional if you want to self-host it. A hosted paid version is coming soon.</p>
-   <!-- Re-enable when v0.3.0 is published with StatusPan.dmg:
+   <!-- Re-enable when a later release publishes StatusPan.dmg:
    <p class="hero-more"><a href="https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg">Download for Mac</a></p>
    -->
    <figure class="shot">
@@ -344,7 +344,7 @@ statuspan agent install
 statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;
 # example: wrap any command
 statuspan run --agent "My Agent" --job hello -- sleep 5</code></pre>
-       <p><span class="mono">statuspan agent</span> prints the skill. <span class="mono">statuspan agent install</span> writes it where agents look. <span class="mono">statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;</span> reports that session. <span class="mono">statuspan run</span> wraps a command, posts running then done or failed, and keeps that command's exit code. The last two lines are only an example of wrapping your own command. <span class="mono">sleep 5</span> is a harmless demo.</p>
+       <p><span class="mono">statuspan agent</span> prints the skill. <span class="mono">statuspan agent install</span> writes it where agents look. <span class="mono">statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;</span> reports that tool's sessions. <span class="mono">statuspan run</span> wraps a command, posts running then done or failed, and keeps that command's exit code. The last two lines are only an example of wrapping your own command. <span class="mono">sleep 5</span> is a harmless demo.</p>
       </div>
      </li>
      <li id="post">
@@ -373,7 +373,7 @@ statuspan run --agent "My Agent" --job hello -- sleep 5</code></pre>
   <section class="panel" aria-labelledby="get">
    <h2 class="sh" id="get">Download</h2>
    <div class="note">
-    <!-- Re-enable when v0.3.0 is published with StatusPan.dmg:
+    <!-- Re-enable when a later release publishes StatusPan.dmg:
     <p class="dl-cta"><a class="btn primary" href="https://github.com/kirillzubovsky/statuspan/releases/latest/download/StatusPan.dmg">Download for Mac</a></p>
     -->
     <p>StatusPan.app opens your board in its own window and starts the bundled daemon if one isn't already running. Universal (Apple silicon and Intel), macOS 12 or later, signed and notarized.</p>
@@ -416,7 +416,7 @@ statuspan run --agent "My Agent" --job hello -- sleep 5</code></pre>
   <section class="panel" aria-labelledby="agents">
    <h2 class="sh" id="agents">For AI agents</h2>
    <div class="note">
-    <p>The binary carries the skill. <span class="mono">statuspan agent</span> prints it. <span class="mono">statuspan agent install</span> writes it into the agent directories. <span class="mono">statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;</span> reports that session. <span class="mono">statuspan run</span> wraps a command and posts the outcome. The last two lines below are only an example of wrapping your own command. <span class="mono">sleep 5</span> is a harmless demo. Healthy recurring jobs stay off the board. If a recurring job becomes blocked or failed, post it so it shows under Needs attention. Once it is fixed or unblocked, post <span class="mono">done</span> so it clears out.</p>
+    <p>The binary carries the skill. <span class="mono">statuspan agent</span> prints it. <span class="mono">statuspan agent install</span> writes it into the agent directories. <span class="mono">statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;</span> reports that tool's sessions. <span class="mono">statuspan run</span> wraps a command and posts the outcome. The last two lines below are only an example of wrapping your own command. <span class="mono">sleep 5</span> is a harmless demo. Healthy recurring jobs stay off the board. If a recurring job becomes blocked or failed, post it so it shows under Needs attention. Once it is fixed or unblocked, post <span class="mono">done</span> so it clears out.</p>
     <pre><code>statuspan agent
 statuspan agent install
 statuspan hooks install &lt;claude|grok|codex|cursor|gemini&gt;
