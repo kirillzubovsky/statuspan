@@ -1319,16 +1319,97 @@ a.ext{color:var(--accent);font-size:14px;text-decoration:none}
     return rich >= 2;
   }
 
+  // Model titles only. Keep this in sync with store.CleanOverlayTitle.
+  var SMART_TITLE_MAX = 14;
+  var SMART_TITLE_MIN = 3;
+  var SMART_DANGLING = {
+    the: 1, a: 1, an: 1, in: 1, of: 1, to: 1, for: 1, and: 1, with: 1, on: 1,
+    from: 1, at: 1, by: 1, or: 1, as: 1, into: 1, onto: 1, over: 1, after: 1,
+    before: 1, about: 1, up: 1, down: 1, off: 1, out: 1, via: 1, per: 1
+  };
+  var SMART_CLAUSE = {
+    when: 1, while: 1, because: 1, after: 1, before: 1, if: 1, that: 1, which: 1, so: 1, then: 1
+  };
+
+  function smartStripPunct(s) {
+    var prev = null;
+    while (s !== prev) {
+      prev = s;
+      s = s.replace(/[.,;:\u2026\u2013\u2014\u2212-]+$/, "").trim();
+    }
+    return s;
+  }
+
+  function smartWordCore(token) {
+    return smartStripPunct(token).toLowerCase();
+  }
+
+  function smartDropDangling(words) {
+    var out = words.slice();
+    while (out.length) {
+      var core = smartWordCore(out[out.length - 1]);
+      if (!core || SMART_DANGLING[core] === 1) {
+        out.pop();
+        continue;
+      }
+      var cleaned = smartStripPunct(out[out.length - 1]);
+      if (cleaned !== out[out.length - 1]) out[out.length - 1] = cleaned;
+      break;
+    }
+    return out;
+  }
+
+  function smartEndsPhrasePunct(token) {
+    return /[,;:\u2013\u2014\u2212-]$/.test(token);
+  }
+
+  function smartTrimEdge(words) {
+    var out = words.slice();
+    while (out.length) {
+      var cleaned = smartStripPunct(out[out.length - 1]);
+      if (!cleaned) {
+        out.pop();
+        continue;
+      }
+      out[out.length - 1] = cleaned;
+      return out;
+    }
+    return out;
+  }
+
+  function smartPhraseCut(words) {
+    var head = words.slice(0, SMART_TITLE_MAX);
+    for (var i = head.length - 1; i >= 1; i--) {
+      var core = smartWordCore(head[i]);
+      if (core && SMART_CLAUSE[core] === 1) {
+        var left = smartTrimEdge(head.slice(0, i));
+        if (left.length >= SMART_TITLE_MIN) return left;
+        continue;
+      }
+      if (smartEndsPhrasePunct(head[i])) {
+        var kept = smartTrimEdge(head.slice(0, i + 1));
+        if (kept.length >= SMART_TITLE_MIN) return kept;
+      }
+    }
+    return null;
+  }
+
   function cleanSmartTitle(raw) {
-    var line = String(raw || "").split(/\r?\n/)[0];
-    line = line.replace(/^\s*title\s*:\s*/i, "");
+    var line = String(raw || "").split(/\r\n|\n|\r/)[0];
+    line = line.replace(/^\s*title:\s*/i, "").trim();
     line = line.replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, "");
-    line = line.replace(/\s+/g, " ").trim().replace(/\.+$/, "");
+    line = line.replace(/\s+/g, " ").trim();
+    line = smartStripPunct(line);
+    while (/^to:/i.test(line) || /^to\s/i.test(line)) {
+      line = line.replace(/^to(?::|\s+)\s*/i, "").trim();
+    }
     var words = line.split(" ").filter(Boolean);
-    if (words.length > 10) words = words.slice(0, 10);
-    line = words.join(" ").replace(/\.+$/, "").trim();
-    words = line.split(" ").filter(Boolean);
-    if (words.length < 3) return "";
+    words = smartDropDangling(words);
+    if (words.length > SMART_TITLE_MAX) {
+      var phrased = smartPhraseCut(words);
+      words = phrased || smartDropDangling(words.slice(0, SMART_TITLE_MAX));
+    }
+    if (words.length < SMART_TITLE_MIN) return "";
     return words.join(" ");
   }
 

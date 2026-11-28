@@ -332,4 +332,13 @@ func TestSmartWorkerSelfContained(t *testing.T) {
 	if !strings.Contains(js, "q4f16") {
 		t.Fatal("worker dropped webgpu q4f16")
 	}
+	if !strings.Contains(js, "Fix Postal mobile login redirect bug") {
+		t.Fatal("worker missing postal few-shot")
+	}
+	if !strings.Contains(js, "Please can you thoroughly investigate and then fix the login redirect bug in the postal app when a user signs in from a mobile device and gets sent to the wrong page afterward") {
+		t.Fatal("worker missing postal few-shot input")
+	}
+	if !strings.Contains(js, "max_new_tokens: 20") {
+		t.Fatal("worker max_new_tokens is not 20")
+	}
 }

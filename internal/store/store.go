@@ -623,7 +623,8 @@ func (s *Store) List() (time.Time, []JobView) {
 
 // SetTitleOverlay shows title in place of the job's current raw title.
 // It does not append a log line, so seq, updated_at, and history stay put.
-// A missing job is ErrNotFound. A blank title is a validation error.
+// A missing job is ErrNotFound. Title is cleaned with CleanOverlayTitle.
+// An empty result is a validation error.
 // The overlay is memory-only and is gone after the next Open.
 func (s *Store) SetTitleOverlay(agent, jobID, title string) (JobView, error) {
 	if err := validateID(agent, "agent"); err != nil {
@@ -632,7 +633,7 @@ func (s *Store) SetTitleOverlay(agent, jobID, title string) (JobView, error) {
 	if err := validateID(jobID, "job_id"); err != nil {
 		return JobView{}, err
 	}
-	title = strings.TrimSpace(title)
+	title = CleanOverlayTitle(title)
 	if title == "" {
 		return JobView{}, invalid("title is required")
 	}

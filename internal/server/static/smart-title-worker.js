@@ -2,7 +2,12 @@
 import { env, pipeline } from "/api/smart-title/lib/transformers.web.js";
 
 var MODEL = "onnx-community/Qwen2.5-0.5B-Instruct";
-var SYSTEM = "Reply with only a 6-10 word job title. No quotes. No trailing period. No prefix.";
+var SYSTEM = "Write an imperative-style job title (verb first: Fix, Add, Investigate, Update, Remove, …). Prefer 6-10 words. No leading To. No quotes. No trailing period. No Title: prefix. Output only the title.";
+var FEW_SHOT = [
+  ["The checkout page returns a 500 error when a customer tries to pay", "Fix checkout 500 error"],
+  ["Please add retry logic to the webhook handler so failed deliveries are tried again", "Add webhook handler retry logic"],
+  ["Please can you thoroughly investigate and then fix the login redirect bug in the postal app when a user signs in from a mobile device and gets sent to the wrong page afterward", "Fix Postal mobile login redirect bug"]
+];
 
 env.allowLocalModels = false;
 env.allowRemoteModels = true;
@@ -101,12 +106,14 @@ function load(forceWasm) {
 }
 
 async function summarize(msg) {
-  var messages = [
-    { role: "system", content: SYSTEM },
-    { role: "user", content: String(msg.title || "") }
-  ];
+  var messages = [{ role: "system", content: SYSTEM }];
+  for (var i = 0; i < FEW_SHOT.length; i++) {
+    messages.push({ role: "user", content: FEW_SHOT[i][0] });
+    messages.push({ role: "assistant", content: FEW_SHOT[i][1] });
+  }
+  messages.push({ role: "user", content: String(msg.title || "") });
   var out = await generator(messages, {
-    max_new_tokens: 24,
+    max_new_tokens: 20,
     do_sample: false,
     temperature: 0
   });
