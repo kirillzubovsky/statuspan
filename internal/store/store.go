@@ -149,7 +149,7 @@ type jobState struct {
 	agent        string
 	jobID        string
 	title        string
-	titleOverlay string // local display title; not written to the log
+	titleOverlay string // local display title; sidecar only, not the event log
 	overlayFor   string // raw title the overlay was computed from
 	state        string
 	progress     int
@@ -270,7 +270,11 @@ func (s *Store) ApplyAt(u Update, ts time.Time) (bool, error) {
 		return false, err
 	}
 	s.nextN = n
-	applied := s.absorb(u, ts, n)
+	applied, cleared := s.absorb(u, ts, n)
+	if cleared {
+		// Memory already matches the log. A sidecar error stays best-effort.
+		s.saveTitleOverlays()
+	}
 	if applied {
 		if job, ok := s.jobs[jobKey(u.Agent, u.JobID)]; ok {
 			s.broadcast(job.view(s.now(), s.policy()))
@@ -290,9 +294,11 @@ func (s *Store) Delete(agent, jobID string) (bool, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.jobs[jobKey(agent, jobID)]; !ok {
+	live, ok := s.jobs[jobKey(agent, jobID)]
+	if !ok {
 		return false, nil
 	}
+	hadOverlay := live.titleOverlay != ""
 	ts := s.now()
 	n := s.nextN + 1
 	rec := logRecord{Kind: "delete", N: n, TS: ts, Agent: agent, JobID: jobID}
@@ -301,6 +307,9 @@ func (s *Store) Delete(agent, jobID string) (bool, error) {
 	}
 	s.nextN = n
 	s.removeJob(agent, jobID, ts, n, true)
+	if hadOverlay {
+		s.saveTitleOverlays()
+	}
 	return true, nil
 }
 
@@ -356,6 +365,7 @@ func (s *Store) ClearSection(section string) (int, error) {
 		return 0, nil
 	}
 	n := 0
+	clearedOverlay := false
 	var appendErr error
 	for _, job := range matched {
 		id := s.nextN + 1
@@ -365,8 +375,14 @@ func (s *Store) ClearSection(section string) (int, error) {
 			break
 		}
 		s.nextN = id
+		if live := s.jobs[jobKey(job.Agent, job.JobID)]; live != nil && live.titleOverlay != "" {
+			clearedOverlay = true
+		}
 		s.removeJob(job.Agent, job.JobID, now, id, false)
 		n++
+	}
+	if clearedOverlay {
+		s.saveTitleOverlays()
 	}
 	if n > 0 {
 		snap := s.snapshotLocked()
@@ -396,6 +412,13 @@ func (s *Store) Clear() (n int, backup string, err error) {
 		return 0, "", err
 	}
 	n = len(s.jobs)
+	hadOverlay := false
+	for _, job := range s.jobs {
+		if job.titleOverlay != "" {
+			hadOverlay = true
+			break
+		}
+	}
 	if err := s.file.Truncate(0); err != nil {
 		return 0, "", err
 	}
@@ -411,6 +434,9 @@ func (s *Store) Clear() (n int, backup string, err error) {
 	s.seenN = make(map[int64]struct{})
 	s.lines = 0
 	s.nextN = 0
+	if hadOverlay {
+		s.saveTitleOverlays()
+	}
 	snap := s.snapshotLocked()
 	s.send(Push{Snapshot: &snap})
 	abs, err := filepath.Abs(dest)
@@ -422,11 +448,12 @@ func (s *Store) Clear() (n int, backup string, err error) {
 
 // absorb merges u into current state. A missing seq is treated as newer.
 // An explicit seq <= the stored seq is kept in history and does not merge.
-func (s *Store) absorb(u Update, ts time.Time, n int64) bool {
+// cleared is true when an applied title change dropped a local overlay.
+func (s *Store) absorb(u Update, ts time.Time, n int64) (applied, cleared bool) {
 	ts = utc(ts)
 	key := jobKey(u.Agent, u.JobID)
 	job := s.jobs[key]
-	applied := job == nil || u.Seq == nil || !job.hasSeq || *u.Seq > job.seq
+	applied = job == nil || u.Seq == nil || !job.hasSeq || *u.Seq > job.seq
 	if job == nil {
 		job = &jobState{
 			agent:     u.Agent,
@@ -439,15 +466,17 @@ func (s *Store) absorb(u Update, ts time.Time, n int64) bool {
 	}
 	ev := eventFromUpdate(u, ts, n, applied)
 	if applied {
-		job.merge(u, ts)
+		cleared = job.merge(u, ts)
 	}
 	job.history = append(job.history, ev)
 	job.history = trimTail(job.history, maxHist)
 	s.pushRecent(ev)
-	return applied
+	return applied, cleared
 }
 
-func (j *jobState) merge(u Update, ts time.Time) {
+// merge returns true when a new raw title drops a local overlay.
+func (j *jobState) merge(u Update, ts time.Time) bool {
+	cleared := false
 	if u.Title != nil {
 		next := *u.Title
 		// Same raw title keeps a local overlay. A different title drops it
@@ -455,6 +484,7 @@ func (j *jobState) merge(u Update, ts time.Time) {
 		if j.titleOverlay != "" && next != j.overlayFor {
 			j.titleOverlay = ""
 			j.overlayFor = ""
+			cleared = true
 		}
 		j.title = next
 	}
@@ -491,6 +521,7 @@ func (j *jobState) merge(u Update, ts time.Time) {
 	j.ip = u.IP
 	j.country = u.Country
 	j.receivedAt = u.ReceivedAt
+	return cleared
 }
 
 func (s *Store) removeJob(agent, jobID string, ts time.Time, n int64, notify bool) {
@@ -624,8 +655,10 @@ func (s *Store) List() (time.Time, []JobView) {
 // SetTitleOverlay shows title in place of the job's current raw title.
 // It does not append a log line, so seq, updated_at, and history stay put.
 // A missing job is ErrNotFound. Title is cleaned with CleanOverlayTitle.
-// An empty result is a validation error.
-// The overlay is memory-only and is gone after the next Open.
+// An empty result is a validation error. The cleaned title is stored in
+// title-overlays.json next to the log and restored on Open when that job
+// still exists and its raw title still matches. A sidecar write error does
+// not fail the call once memory is updated.
 func (s *Store) SetTitleOverlay(agent, jobID, title string) (JobView, error) {
 	if err := validateID(agent, "agent"); err != nil {
 		return JobView{}, err
@@ -648,6 +681,7 @@ func (s *Store) SetTitleOverlay(agent, jobID, title string) (JobView, error) {
 	}
 	job.titleOverlay = title
 	job.overlayFor = job.title
+	s.saveTitleOverlays()
 	v := job.view(s.now(), s.policy())
 	s.broadcast(v)
 	return v, nil

@@ -4,7 +4,7 @@ Local board for which AI agent is working on what. One Go binary, loopback only,
 
 A job update has `agent`, `job_id`, and `state` (`queued`, `running`, `blocked`, `done`, `failed`). Later updates may omit `state`. When `seq` is set, the highest seq wins. An older seq stays in history and does not change the job. Bots cannot post `abandoned`. That word is not a stored state.
 
-StatusPan is one-way. Bots push updates. StatusPan never pushes back: no owner nudges, no webhooks, and no board buttons that edit a job's state. Jobs are removed by Clear all, which asks first, or by a clear control on one section. A local-board option can overlay a shorter display title. It does not change the job or nudge the agent.
+StatusPan is one-way. Bots push updates. StatusPan never pushes back: no owner nudges, no webhooks, and no board buttons that edit a job's state. Jobs are removed by Clear all, which asks first, or by a clear control on one section. A local-board option can overlay a shorter display title. It does not change the job or nudge the agent. The overlay is saved in title-overlays.json and restored after a restart when the agent's title is still the same.
 
 A running job with no heartbeat for `ttl` seconds (default 600) is stalled. Queued, blocked, done, and failed are not. Stalled and abandoned are derived when the board is read. They are not written into the JSONL log.
 

@@ -102,6 +102,9 @@ func OpenWith(dir string, opt Options) (*Store, error) {
 		s.closeFile()
 		return nil, err
 	}
+	// Overlays are not events. Restore them only when the replayed raw title
+	// still matches. A missing or corrupt sidecar does not fail Open.
+	s.loadTitleOverlays()
 	if err := s.maybeCompact(); err != nil {
 		s.closeFile()
 		return nil, err
